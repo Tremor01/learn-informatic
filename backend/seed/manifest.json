@@ -1,0 +1,20 @@
+[
+  {"key":"lecture-01","kind":"lecture","title":"От одного ядра к суперкомпьютерам","file":"lectures/01.html","source":"Занятие 1 - Тенденции КТ, параллельные вычисления, суперкомпьютеры.html"},
+  {"key":"lecture-02","kind":"lecture","title":"Распределённые системы, данные и ИИ","file":"lectures/02.html","source":"Занятие 2 - Распределённые системы, Big Data, микроконтроллеры, ИИ.html"},
+  {"key":"lecture-03","kind":"lecture","title":"Файлы, поиск и облака","file":"lectures/03.html","source":"Занятие 3 - Файловые системы, поиск, облака, мобильные устройства.html"},
+  {"key":"lecture-04","kind":"lecture","title":"Информация, данные и передача","file":"lectures/04.html","source":"Занятие 4 - Информация, данные и передача.html"},
+  {"key":"lecture-05","kind":"lecture","title":"Системы, управление и обратная связь","file":"lectures/05.html","source":"Занятие 5 - Системы, управление и обратная связь.html"},
+  {"key":"lecture-06","kind":"lecture","title":"Системы счисления и позиционная запись","file":"lectures/06.html","source":"Занятие 6 - Системы счисления и свойства позиционной записи.html"},
+  {"key":"lecture-07","kind":"lecture","title":"Перевод и арифметика в системах счисления","file":"lectures/07.html","source":"Занятие 7 - Перевод и арифметика в системах счисления.html"},
+  {"key":"lecture-08","kind":"lecture","title":"Числа в памяти и кодирование текста","file":"lectures/08.html","source":"Занятие 8 - Числа в памяти и кодирование текста.html"},
+  {"key":"lecture-09","kind":"lecture","title":"Кодирование изображений и звука","file":"lectures/09.html","source":"Занятие 9 - Кодирование изображений и звука.html"},
+  {"key":"practice-01","kind":"practice","title":"Архитектура многопроцессорных систем","file":"practices/01.json","source":"Практическая работа 1 - Архитектура многопроцессорных систем.html"},
+  {"key":"practice-02","kind":"practice","title":"Моделирование и закон Амдала","file":"practices/02.json","source":"Практическая работа 2 - Моделирование и закон Амдала.html"},
+  {"key":"practice-03","kind":"practice","title":"Исследование компьютера и итоговый анализ","file":"practices/03.json","source":"Практическая работа 3 - Исследование компьютера, итоговый анализ.html"},
+  {"key":"practice-04","kind":"practice","title":"Кодирование и передача информации","file":"practices/04.json","source":"Практическая работа 4 - Кодирование и передача информации.html"},
+  {"key":"practice-05","kind":"practice","title":"Моделирование системы управления","file":"practices/05.json","source":"Практическая работа 5 - Моделирование системы управления.html"},
+  {"key":"practice-06","kind":"practice","title":"Системы счисления","file":"practices/06.json","source":"Практическая работа 6 - Системы счисления.html"},
+  {"key":"practice-07","kind":"practice","title":"Перевод и вычисления в системах счисления","file":"practices/07.json","source":"Практическая работа 7 - Перевод и вычисления в системах счисления.html"},
+  {"key":"practice-08","kind":"practice","title":"Числа в памяти и объём текста","file":"practices/08.json","source":"Практическая работа 8 - Числа в памяти и объём текста.html"},
+  {"key":"practice-09","kind":"practice","title":"Кодирование изображений и звука","file":"practices/09.json","source":"Практическая работа 9 - Кодирование изображений и звука.html"}
+]

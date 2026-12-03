@@ -1,0 +1,66 @@
+x-backend: &backend
+  image: classroom-backend
+  build: ./backend
+  environment:
+    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+    PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN in .env}
+    TEACHER_PASSWORD_HASH: ${TEACHER_PASSWORD_HASH:?Set TEACHER_PASSWORD_HASH in .env}
+    APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [storage]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *backend
+    command: [alembic, upgrade, head]
+    networks: [storage]
+    depends_on:
+      db:
+        condition: service_healthy
+  backend:
+    <<: *backend
+    restart: unless-stopped
+    networks: [storage, edge_internal]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  caddy:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+    depends_on: [backend]
+    networks:
+      public: {}
+      edge_internal:
+        ipv4_address: 172.30.50.10
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes: [caddy_data:/data, caddy_config:/config]
+
+networks:
+  public: {}
+  storage: {internal: true}
+  edge_internal:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.50.0/24}]
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}
