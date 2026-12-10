@@ -25,6 +25,7 @@ EXAMPLES = [
 
 
 def transform(source: str, example: tuple[str, str]) -> str:
+    source = source.replace('3₄ × 2₄ = 12₁₀ = 30₄', '3₄ × 2₄ = 6₁₀ = 12₄')
     doc = BeautifulSoup(source, 'html.parser')
     body = doc.body or doc
     for node in body.select('nav, footer, script, style, form, .controls, .demo, svg, [role="navigation"], #calculator'):

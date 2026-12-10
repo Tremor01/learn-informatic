@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 const localTLS = (baseURL?: string) => Boolean(baseURL && new URL(baseURL).hostname === 'localhost' &&
   process.env.E2E_LOCAL_UNTRUSTED === '1');
 
+test.beforeEach(async ({ page }) => { await page.bringToFront(); });
+
 test('lecturer publishes a lecture and sees it in the group history', async ({ page, browser, baseURL }) => {
   const password = process.env.E2E_TEACHER_PASSWORD;
   test.skip(!password, 'Set E2E_TEACHER_PASSWORD for a dedicated test instance');
@@ -114,5 +116,44 @@ test('draft survives closing and the teacher can grade a submitted open answer',
   await page.getByRole('spinbutton', { name: /Баллы.*3/ }).fill('3');
   await page.getByRole('button', { name: 'Сохранить оценку' }).click();
   await expect(page.getByRole('cell', { name: '5 / 5' })).toBeVisible();
+  await student.close();
+});
+
+test('the new logic handout opens its worked answer and records reading', async ({ page, browser, baseURL }) => {
+  const password = process.env.E2E_TEACHER_PASSWORD;
+  test.skip(!password, 'Set E2E_TEACHER_PASSWORD for a dedicated seeded instance');
+  const group = `LOG-${Date.now()}`;
+  const origin = new URL(baseURL!).origin;
+  const headers = { Origin: origin };
+  const signed = await page.request.post('/api/teacher/login', { headers, data: { password } });
+  expect(signed.ok()).toBeTruthy();
+  const roster = await page.request.post('/api/teacher/roster/import', { headers, multipart: {
+    file: { name: 'group.csv', mimeType: 'text/csv', buffer: Buffer.from(`group_code,last_name,first_name\n${group},Иванов,Иван\n`) },
+  } });
+  expect(roster.ok()).toBeTruthy();
+  await page.goto('/teacher');
+  await page.getByLabel('Группа').selectOption({ label: group });
+  const entry = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Комбинаторика, множества и логика', exact: true }) });
+  await entry.getByRole('button', { name: 'Начать занятие' }).click();
+  const code = await entry.getByTestId('lesson-code').innerText();
+  const student = await browser.newPage({ baseURL, ignoreHTTPSErrors: localTLS(baseURL) });
+  await student.goto('/');
+  await student.getByLabel('Код занятия').fill(code);
+  await student.getByLabel('Номер группы').fill(group);
+  await student.getByLabel('Фамилия').fill('Иванов');
+  await student.getByLabel('Имя', { exact: true }).fill('Иван');
+  await student.getByRole('button', { name: 'Войти на занятие' }).click();
+  const explanation = student.getByText('По закону де Моргана:', { exact: false });
+  const toggle = student.getByText('Как упростить НЕ(A И B)?', { exact: true });
+  await expect(toggle).toBeVisible();
+  await expect(explanation).toBeHidden();
+  await toggle.click();
+  await expect(explanation).toBeVisible();
+  await toggle.click();
+  await expect(explanation).toBeHidden();
+  await student.getByRole('button', { name: 'Ознакомился' }).click();
+  await expect(student.getByText('Лекция отмечена как прочитанная')).toBeVisible();
+  await student.getByRole('button', { name: 'Выйти' }).click();
+  await expect(student.getByLabel('Код занятия')).toBeVisible();
   await student.close();
 });
