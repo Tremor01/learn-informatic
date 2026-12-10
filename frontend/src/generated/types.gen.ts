@@ -331,6 +331,10 @@ export type PracticeInput = {
      */
     material_id?: number | null;
     /**
+     * Open Task Count
+     */
+    open_task_count?: number | null;
+    /**
      * Tasks
      */
     tasks: Array<NumericTask | ShortTask | ChoiceTask | OpenTask>;

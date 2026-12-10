@@ -67,6 +67,7 @@ def new_revision(db, kind, body, html=None, seed_key=None):
             raise ApiError(422, 'EMPTY_LECTURE', 'В лекции нет текста для отображения')
     else:
         rev.instructions, rev.variant_size = body.instructions, body.variant_size
+        rev.open_task_count = body.open_task_count
     db.add(rev)
     db.flush()
     if kind == 'practice':

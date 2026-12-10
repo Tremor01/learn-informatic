@@ -25,7 +25,7 @@ def test_one_code_serves_a_linked_lecture_and_practice_until_closing(client):
     client.post('/api/student/login', json={'group_code': 'G', 'last_name': 'One', 'first_name': 'A',
         'code': run['code']}).raise_for_status()
     work = client.post('/api/student/work/open').raise_for_status().json()
-    assert work['kind'] == 'practice' and len(work['tasks']) == 4
+    assert work['kind'] == 'practice' and len(work['tasks']) == 6
     assert work['lecture']['read_at'] is None
     assert 'По закону де Моргана' in work['lecture']['lecture_html']
     # Changing the catalogue while the session is active does not alter what students see.

@@ -595,6 +595,19 @@
             ],
             "title": "Material Id"
           },
+          "open_task_count": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Task Count"
+          },
           "tasks": {
             "items": {
               "discriminator": {

@@ -112,12 +112,18 @@ TaskInput = Annotated[NumericTask | ShortTask | ChoiceTask | OpenTask, Field(dis
 class PracticeInput(LectureInput):
     instructions: Text
     variant_size: Annotated[int, Field(strict=True, ge=1, le=100)]
+    open_task_count: Annotated[int, Field(strict=True, ge=0, le=100)] | None = None
     tasks: Annotated[list[TaskInput], Field(min_length=1, max_length=100)]
 
     @model_validator(mode='after')
     def valid_size(self) -> Self:
         if self.variant_size > len(self.tasks):
             raise ValueError('Размер варианта больше банка заданий')
+        if self.open_task_count is not None:
+            manual = sum(task.kind == 'open' for task in self.tasks)
+            automatic = self.variant_size - self.open_task_count
+            if self.open_task_count > manual or not 0 <= automatic <= len(self.tasks) - manual:
+                raise ValueError('Недостаточно открытых или автоматически проверяемых заданий для варианта')
         return self
 
 

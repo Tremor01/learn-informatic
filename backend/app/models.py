@@ -45,6 +45,7 @@ class Material(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[str]
     seed_key: Mapped[str | None] = mapped_column(unique=True)
+    seed_release: Mapped[int | None]
 
 
 class PracticeLecture(Base):
@@ -64,6 +65,7 @@ class Revision(Base):
     lecture_html: Mapped[str | None]
     instructions: Mapped[str | None]
     variant_size: Mapped[int | None]
+    open_task_count: Mapped[int | None]
 
 
 class Task(Base):

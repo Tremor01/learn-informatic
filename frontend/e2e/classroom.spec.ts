@@ -149,6 +149,7 @@ test('one code opens lecture and practice, and switching keeps unsaved answers',
   await student.getByLabel('Фамилия').fill('Иванов');
   await student.getByLabel('Имя', { exact: true }).fill('Иван');
   await student.getByRole('button', { name: 'Войти на занятие' }).click();
+  await expect(student.getByRole('heading', { name: 'Чему научимся' })).toBeVisible();
   const explanation = student.getByText('По закону де Моргана:', { exact: false });
   const toggle = student.getByText('Как упростить НЕ(A И B)?', { exact: true });
   await expect(toggle).toBeVisible();
@@ -160,6 +161,7 @@ test('one code opens lecture and practice, and switching keeps unsaved answers',
   await student.getByRole('button', { name: 'Ознакомился' }).click();
   await expect(student.getByText('Лекция отмечена как прочитанная')).toBeVisible();
   await student.getByRole('button', { name: 'Перейти к практике' }).click();
+  await expect(student.getByRole('group', { name: /Задание [1-6]/ })).toHaveCount(6);
   const answer = student.getByRole('group', { name: /Задание 1/ }).getByLabel('Ответ');
   await answer.fill('Черновик без сохранения');
   await student.getByRole('button', { name: 'Лекция', exact: true }).click();
