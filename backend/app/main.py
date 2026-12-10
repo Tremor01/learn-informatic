@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -6,11 +7,15 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from . import auth, classrooms, materials, reports, roster, student
 from .db import DB, engine_for
+from .demo_student import prepare_demo
 from .errors import ApiError, invalid_fields
 from .settings import Settings
+
+logger = logging.getLogger('uvicorn.error')
 
 
 def create_app(settings: Settings | None = None, *, testing=False) -> FastAPI:
@@ -19,6 +24,12 @@ def create_app(settings: Settings | None = None, *, testing=False) -> FastAPI:
         if settings is None:
             configure(app, Settings())
         try:
+            if app.state.settings.auto_create_demo_student:
+                try:
+                    with Session(app.state.engine) as db, db.begin():
+                        prepare_demo(db)
+                except ApiError as exc:
+                    logger.warning('Демозанятие не открыто: %s', exc.body['error']['message'])
             yield
         finally:
             app.state.engine.dispose()
