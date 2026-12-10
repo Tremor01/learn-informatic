@@ -5,11 +5,11 @@ from fastapi import APIRouter, Form, Request, UploadFile
 from sqlalchemy import func, select
 
 from .auth import require_teacher
-from .db import DB
+from .db import DB, lock
 from .errors import ApiError, missing
-from .models import Material, Revision, Task
+from .models import Material, PracticeLecture, Revision, Task
 from .roster import upload_text
-from .validation import LectureInput, PracticeInput, RevisionView
+from .validation import LectureInput, LectureLink, PracticeInput, RevisionView
 
 router = APIRouter(prefix='/api/teacher', tags=['materials'])
 cleaner = nh3.Cleaner(tags={
@@ -20,9 +20,34 @@ cleaner = nh3.Cleaner(tags={
     attributes={})
 
 
-def revision_view(revision, kind):
+def revision_view(revision, kind, lecture_material_id=None):
     return RevisionView(id=revision.id, material_id=revision.material_id, number=revision.number,
-                        title=revision.title, state=revision.state, kind=kind)
+                        title=revision.title, state=revision.state, kind=kind, lecture_material_id=lecture_material_id)
+
+
+def latest_published(db, material_id):
+    return db.scalar(select(Revision).where(Revision.material_id == material_id, Revision.state == 'published')
+                     .order_by(Revision.number.desc()).limit(1))
+
+
+@router.put('/materials/{material_id}/lecture', status_code=204)
+def set_lecture_link(material_id: int, body: LectureLink, request: Request, db: DB):
+    with db.begin():
+        require_teacher(db, request)
+        lock(db, 70421503)
+        practice = db.get(Material, material_id)
+        if practice is None or practice.kind != 'practice':
+            raise missing()
+        lecture_id = body.lecture_material_id
+        if lecture_id is not None:
+            lecture = db.get(Material, lecture_id)
+            if lecture is None or lecture.kind != 'lecture' or latest_published(db, lecture_id) is None:
+                raise ApiError(422, 'NO_PUBLISHED_LECTURE', 'Выберите опубликованную лекцию')
+        link = db.get(PracticeLecture, material_id)
+        if link is None:
+            db.add(PracticeLecture(practice_id=material_id, lecture_id=lecture_id))
+        else:
+            link.lecture_id = lecture_id
 
 
 def new_revision(db, kind, body, html=None, seed_key=None):
@@ -83,5 +108,8 @@ def publish(revision_id: int, request: Request, db: DB):
 @router.get('/materials', response_model=list[RevisionView])
 def materials(request: Request, db: DB):
     require_teacher(db, request)
-    return [revision_view(rev, kind) for rev, kind in db.execute(
-        select(Revision, Material.kind).join(Material).order_by(Revision.material_id, Revision.number.desc()))]
+    return [revision_view(rev, kind, lecture_id) for rev, kind, lecture_id in db.execute(
+        select(Revision, Material.kind, PracticeLecture.lecture_id).select_from(Revision)
+        .join(Material, Revision.material_id == Material.id)
+        .outerjoin(PracticeLecture, PracticeLecture.practice_id == Material.id)
+        .order_by(Revision.material_id, Revision.number.desc()))]

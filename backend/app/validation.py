@@ -128,6 +128,11 @@ class RevisionView(BaseModel):
     title: str
     state: Literal['draft', 'published']
     kind: Kind
+    lecture_material_id: int | None = None
+
+
+class LectureLink(InputModel):
+    lecture_material_id: RecordId | None
 
 
 class StartRun(InputModel):
@@ -160,6 +165,8 @@ class PlanningView(BaseModel):
     active: RunView | None
     last_ended: RunView | None
     revisions: list[RevisionView]
+    lecture_title: str | None = None
+    is_paired_lecture: bool = False
 
 
 class StudentSessionView(BaseModel):
@@ -224,12 +231,20 @@ class LectureWork(ProgressView):
     lecture_html: str
 
 
+class LinkedLecture(BaseModel):
+    revision_id: int
+    title: str
+    lecture_html: str
+    read_at: datetime | None
+
+
 class PracticeWork(ProgressView):
     kind: Literal['practice']
     title: str
     instructions: str
     tasks: list[PublicTask]
     answers: list[PublicAnswer]
+    lecture: LinkedLecture | None = None
 
 
 WorkView = Annotated[LectureWork | PracticeWork, Field(discriminator='kind')]

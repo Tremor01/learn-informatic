@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .db import engine_for, lock
 from .materials import new_revision
-from .models import Material
+from .models import Material, PracticeLecture
 from .settings import Settings
 from .validation import InputModel, Kind, LectureInput, PracticeInput
 
@@ -103,6 +103,12 @@ def load_pack(db):
             revision = new_revision(db, entry.kind, payload, html, seed_key=entry.key)
             revision.state = 'published'
             count += 1
+    materials = dict(db.execute(select(Material.seed_key, Material.id).where(Material.seed_key.is_not(None))).tuples().all())
+    configured = set(db.scalars(select(PracticeLecture.practice_id)))
+    for item, _, _ in pack:
+        if item.kind == 'practice' and (practice_id := materials[item.key]) not in configured:
+            lecture_id = materials[item.key.replace('practice-', 'lecture-', 1)]
+            db.add(PracticeLecture(practice_id=practice_id, lecture_id=lecture_id))
     return count
 
 

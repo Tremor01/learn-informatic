@@ -9,13 +9,14 @@ from .classrooms import active, open_run, pair, view
 from .db import engine_for, lock, now
 from .errors import ApiError
 from .materials import new_revision
-from .models import Group, Material, Revision, RunMember, Student
+from .models import Group, Material, PracticeLecture, Revision, RunMember, Student
 from .roster import key
 from .settings import Settings
-from .validation import PracticeInput, RosterRow, RunView, StartRun
+from .validation import LectureInput, PracticeInput, RosterRow, RunView, StartRun
 
 DEMO = RosterRow(group_code='DEMO-PREVIEW', last_name='Иванов', first_name='Иван')
 MATERIAL_KEY = 'demo-student-preview'
+LECTURE_KEY = 'demo-student-preview-lecture'
 PRACTICE = PracticeInput.model_validate({
     'title': 'Демо: знакомство с практической',
     'instructions': 'Попробуйте сохранить черновик и сдать работу. В открытом задании баллы ставит преподаватель.',
@@ -72,6 +73,20 @@ def prepare_demo(db: Session) -> Demo:
                              .order_by(Revision.number).limit(1))
         if revision is None:
             raise ApiError(409, 'DEMO_NOT_PUBLISHED', 'Не найдена опубликованная демопрактическая')
+
+    lock(db, 70421503)
+    if db.get(PracticeLecture, revision.material_id) is None:
+        lecture_id = db.scalar(select(Material.id).where(Material.seed_key == LECTURE_KEY))
+        if lecture_id is None:
+            lecture = new_revision(db, 'lecture', LectureInput(title='Демо: данные и компьютер'),
+                                    '<h2>Как компьютер работает с данными</h2>'
+                                    '<p>Бит — минимальная единица данных; восемь бит составляют байт. '
+                                    'Процессор выполняет команды, ОЗУ хранит рабочие данные. '
+                                    'Чтобы изменения остались после выключения, сохраните документ на накопитель.</p>',
+                                    seed_key=LECTURE_KEY)
+            lecture.state = 'published'
+            lecture_id = lecture.material_id
+        db.add(PracticeLecture(practice_id=revision.material_id, lecture_id=lecture_id))
 
     previous = db.scalar(pair(group.id, revision.material_id).limit(1).with_for_update())
     stamp = now(db)

@@ -188,6 +188,28 @@
         "title": "ImportView",
         "type": "object"
       },
+      "LectureLink": {
+        "additionalProperties": false,
+        "properties": {
+          "lecture_material_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lecture Material Id"
+          }
+        },
+        "required": [
+          "lecture_material_id"
+        ],
+        "title": "LectureLink",
+        "type": "object"
+      },
       "LectureWork": {
         "properties": {
           "earned_points": {
@@ -298,6 +320,42 @@
           "lecture_html"
         ],
         "title": "LectureWork",
+        "type": "object"
+      },
+      "LinkedLecture": {
+        "properties": {
+          "lecture_html": {
+            "title": "Lecture Html",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "revision_id": {
+            "title": "Revision Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision_id",
+          "title",
+          "lecture_html",
+          "read_at"
+        ],
+        "title": "LinkedLecture",
         "type": "object"
       },
       "ManualGrade": {
@@ -444,6 +502,11 @@
             ],
             "title": "History Version"
           },
+          "is_paired_lecture": {
+            "default": false,
+            "title": "Is Paired Lecture",
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "lecture",
@@ -461,6 +524,17 @@
                 "type": "null"
               }
             ]
+          },
+          "lecture_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lecture Title"
           },
           "material_id": {
             "title": "Material Id",
@@ -614,6 +688,16 @@
             "const": "practice",
             "title": "Kind",
             "type": "string"
+          },
+          "lecture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkedLecture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_points": {
             "anyOf": [
@@ -990,6 +1074,17 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "lecture_material_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lecture Material Id"
           },
           "material_id": {
             "title": "Material Id",
@@ -2003,6 +2098,51 @@
           }
         },
         "summary": "Practice",
+        "tags": [
+          "materials"
+        ]
+      }
+    },
+    "/api/teacher/materials/{material_id}/lecture": {
+      "put": {
+        "operationId": "set_lecture_link_api_teacher_materials__material_id__lecture_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "title": "Material Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LectureLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Lecture Link",
         "tags": [
           "materials"
         ]

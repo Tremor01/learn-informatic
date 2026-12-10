@@ -28,12 +28,14 @@ def test_demo_creates_a_reusable_student_with_a_working_code(client):
         first = prepare_demo(db)
     with Session(engine) as db, db.begin():
         assert prepare_demo(db) == first
-        for model in (Group, Student, Material, Run):
+        for model in (Group, Student, Run):
             assert db.scalar(select(func.count()).select_from(model)) == 1
+        assert db.scalar(select(func.count()).select_from(Material)) == 2
     assert client.post('/api/student/login', json={**first.credentials.model_dump(),
                                                   'code': first.run.code}).status_code == 200
     work = client.post('/api/student/work/open').raise_for_status().json()
     assert work['kind'] == 'practice' and work['max_points'] == 8 and len(work['tasks']) == 4
+    assert work['lecture']['title'] == 'Демо: данные и компьютер'
     with Session(engine) as db, db.begin():
         run = db.get(Run, first.run.id)
         run.expires_at = now(db) - timedelta(seconds=1)

@@ -2,6 +2,8 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Request, Response
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from .auth import COOKIE, STUDENT_COOKIE, issue_token, limit, token_from
 from .classrooms import active
@@ -114,9 +116,10 @@ def saved_answers(db, revision_id, student_id):
 def get_progress(db, rev, student_id, stamp):
     progress = db.get(Progress, (rev.id, student_id), with_for_update=True)
     if progress is None:
-        progress = Progress(revision_id=rev.id, student_id=student_id, started_at=stamp)
-        db.add(progress)
-        db.flush()
+        insert = pg_insert if db.get_bind().dialect.name == 'postgresql' else sqlite_insert
+        db.execute(insert(Progress).values(revision_id=rev.id, student_id=student_id, started_at=stamp)
+                   .on_conflict_do_nothing(index_elements=['revision_id', 'student_id']))
+        progress = db.get(Progress, (rev.id, student_id), with_for_update=True)
     return progress
 
 
@@ -132,8 +135,19 @@ def work(db, request, action, body=None):
             elif action not in {'read', 'open'}:
                 raise ApiError(409, 'WRONG_MATERIAL', 'Это лекция, а не практическая')
             return dict(kind=kind, title=rev.title, lecture_html=rev.lecture_html, **summary(progress, [], []))
-        if action == 'read':
-            raise ApiError(409, 'WRONG_MATERIAL', 'Это практическая, а не лекция')
+        lecture = None
+        if run.lecture_revision_id is not None:
+            linked = db.get(Revision, run.lecture_revision_id)
+            if action == 'read':
+                lecture_progress = get_progress(db, linked, student_id, stamp)
+                if lecture_progress.read_at is None:
+                    lecture_progress.read_at = stamp
+            else:
+                lecture_progress = db.get(Progress, (linked.id, student_id))
+            lecture = dict(revision_id=linked.id, title=linked.title, lecture_html=linked.lecture_html,
+                           read_at=lecture_progress.read_at if lecture_progress else None)
+        elif action == 'read':
+            raise ApiError(409, 'WRONG_MATERIAL', 'К этой практической не прикреплена лекция')
         tasks = assigned_tasks(db, rev.id, student_id)
         answers = saved_answers(db, rev.id, student_id)
         if action in {'draft', 'submit'}:
@@ -159,7 +173,7 @@ def work(db, request, action, body=None):
                 progress.submitted_at = stamp
                 if all(a.score is not None for a in answers):
                     progress.graded_at = stamp
-        return dict(kind=kind, title=rev.title, instructions=rev.instructions,
+        return dict(kind=kind, title=rev.title, instructions=rev.instructions, lecture=lecture,
                     tasks=[dict(id=t.id, kind=t.kind, prompt=t.prompt, points=t.points, options=t.options) for t in tasks],
                     answers=[dict(task_id=a.task_id, value=a.value, score=a.score, feedback=a.feedback) for a in answers],
                     **summary(progress, tasks, answers))

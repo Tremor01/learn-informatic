@@ -13,6 +13,7 @@ function bound(session: StudentSessionView, init: RequestInit): RequestInit {
 export function Student() {
   const [session, setSession] = useState<StudentSessionView | null>(null);
   const [work, setWork] = useState<Work | null>(null);
+  const [section, setSection] = useState<'lecture' | 'practice'>('lecture');
   const [values, setValues] = useState<Record<number, string>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -29,6 +30,7 @@ export function Student() {
   const open = useCallback(async (next: StudentSessionView) => {
     const data = await api<Work>('/student/work/open', bound(next, post));
     setValues(data.kind === 'practice' ? Object.fromEntries(data.answers.map(a => [a.task_id, a.value])) : {});
+    setSection(data.kind === 'lecture' || data.lecture ? 'lecture' : 'practice');
     setSession(next); setWork(data);
   }, []);
 
@@ -96,17 +98,24 @@ export function Student() {
   </div>;
 
   const readonly = work.status === 'graded' || work.status === 'pending_review';
+  const lecture = work.kind === 'lecture' ? work : work.lecture;
   return <section className="stack">
     <div className="toolbar"><span>{session.display_name} <strong> / {session.group_code}</strong></span>
       <button className="secondary" disabled={busy} onClick={() => void logout()}>Выйти</button></div>
-    <header className="chalk small"><p>{kindLabel[work.kind]}</p><h1>{work.title}</h1></header>
+    <header className="chalk small"><p>{work.kind === 'practice' && lecture ? 'Лекция и практика' : kindLabel[work.kind]}</p>
+      <h1>{section === 'lecture' && lecture ? lecture.title : work.title}</h1></header>
+    {work.kind === 'practice' && lecture && <nav className="tabs" aria-label="Разделы занятия">
+      <button aria-pressed={section === 'lecture'} onClick={() => setSection('lecture')}>Лекция</button>
+      <button aria-pressed={section === 'practice'} onClick={() => setSection('practice')}>Практика</button>
+    </nav>}
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    {work.kind === 'lecture' ? <>
-      <article className="sheet lecture" dangerouslySetInnerHTML={{ __html: work.lecture_html }} />
-      {work.status === 'read' ? <p role="status">Лекция отмечена как прочитанная</p> :
+    {section === 'lecture' && lecture ? <>
+      <article className="sheet lecture" dangerouslySetInnerHTML={{ __html: lecture.lecture_html }} />
+      {lecture.read_at ? <p role="status">Лекция отмечена как прочитанная</p> :
         <button disabled={busy} onClick={() => void action('read')}>Ознакомился</button>}
-    </> : <>
+      {work.kind === 'practice' && <button className="secondary" onClick={() => setSection('practice')}>Перейти к практике</button>}
+    </> : work.kind === 'practice' && <>
       <p className="multiline">{work.instructions}</p>
       {work.tasks.map((task, i) => <fieldset className="sheet task" key={task.id} disabled={busy || readonly}>
         <legend>Задание {i + 1} <span>{task.points} б.</span></legend>

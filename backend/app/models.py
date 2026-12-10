@@ -47,6 +47,12 @@ class Material(Base):
     seed_key: Mapped[str | None] = mapped_column(unique=True)
 
 
+class PracticeLecture(Base):
+    __tablename__ = 'practice_lecture'
+    practice_id: Mapped[int] = mapped_column(ForeignKey('material.id'), primary_key=True)
+    lecture_id: Mapped[int | None] = mapped_column(ForeignKey('material.id'))
+
+
 class Revision(Base):
     __tablename__ = 'revision'
     __table_args__ = (UniqueConstraint('material_id', 'number'), UniqueConstraint('id', 'material_id'))
@@ -94,6 +100,7 @@ class Run(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey('groups.id'))
     material_id: Mapped[int]
     revision_id: Mapped[int]
+    lecture_revision_id: Mapped[int | None] = mapped_column(ForeignKey('revision.id'))
     code: Mapped[str] = mapped_column(String(6))
     opened_at: Mapped[Stamp]
     expires_at: Mapped[Stamp]

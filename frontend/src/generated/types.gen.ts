@@ -125,6 +125,16 @@ export type ImportView = {
 };
 
 /**
+ * LectureLink
+ */
+export type LectureLink = {
+    /**
+     * Lecture Material Id
+     */
+    lecture_material_id: number | null;
+};
+
+/**
  * LectureWork
  */
 export type LectureWork = {
@@ -164,6 +174,28 @@ export type LectureWork = {
      * Submitted At
      */
     submitted_at: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * LinkedLecture
+ */
+export type LinkedLecture = {
+    /**
+     * Lecture Html
+     */
+    lecture_html: string;
+    /**
+     * Read At
+     */
+    read_at: string | null;
+    /**
+     * Revision Id
+     */
+    revision_id: number;
     /**
      * Title
      */
@@ -256,10 +288,18 @@ export type PlanningView = {
      */
     history_version: number | null;
     /**
+     * Is Paired Lecture
+     */
+    is_paired_lecture?: boolean;
+    /**
      * Kind
      */
     kind: 'lecture' | 'practice';
     last_ended: RunView | null;
+    /**
+     * Lecture Title
+     */
+    lecture_title?: string | null;
     /**
      * Material Id
      */
@@ -328,6 +368,7 @@ export type PracticeWork = {
      * Kind
      */
     kind: 'practice';
+    lecture?: LinkedLecture | null;
     /**
      * Max Points
      */
@@ -520,6 +561,10 @@ export type RevisionView = {
      * Kind
      */
     kind: 'lecture' | 'practice';
+    /**
+     * Lecture Material Id
+     */
+    lecture_material_id?: number | null;
     /**
      * Material Id
      */
@@ -1185,6 +1230,36 @@ export type PracticeApiTeacherMaterialsPracticesPostResponses = {
 };
 
 export type PracticeApiTeacherMaterialsPracticesPostResponse = PracticeApiTeacherMaterialsPracticesPostResponses[keyof PracticeApiTeacherMaterialsPracticesPostResponses];
+
+export type SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutData = {
+    body: LectureLink;
+    path: {
+        /**
+         * Material Id
+         */
+        material_id: number;
+    };
+    query?: never;
+    url: '/api/teacher/materials/{material_id}/lecture';
+};
+
+export type SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutError = SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutErrors[keyof SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutErrors];
+
+export type SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutResponse = SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutResponses[keyof SetLectureLinkApiTeacherMaterialsMaterialIdLecturePutResponses];
 
 export type MeApiTeacherMeGetData = {
     body?: never;

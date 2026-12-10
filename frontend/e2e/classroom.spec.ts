@@ -122,7 +122,7 @@ test('draft survives closing and the teacher can grade a submitted open answer',
   await student.close();
 });
 
-test('the new logic handout opens its worked answer and records reading', async ({ page, browser, baseURL }) => {
+test('one code opens lecture and practice, and switching keeps unsaved answers', async ({ page, browser, baseURL }) => {
   const password = process.env.E2E_TEACHER_PASSWORD;
   test.skip(!password, 'Set E2E_TEACHER_PASSWORD for a dedicated seeded instance');
   const group = `LOG-${Date.now()}`;
@@ -136,7 +136,10 @@ test('the new logic handout opens its worked answer and records reading', async 
   expect(roster.ok()).toBeTruthy();
   await page.goto('/teacher');
   await page.getByLabel('Группа').selectOption({ label: group });
-  const entry = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Комбинаторика, множества и логика', exact: true }) });
+  const entry = page.getByRole('article').filter({ has: page.getByRole('heading', {
+    name: 'Комбинаторика, множества и логика — практика', exact: true,
+  }) });
+  await expect(entry.getByText('Лекция и практика', { exact: false })).toBeVisible();
   await entry.getByRole('button', { name: 'Начать занятие' }).click();
   const code = await entry.getByTestId('lesson-code').innerText();
   const student = await browser.newPage({ baseURL, ignoreHTTPSErrors: localTLS(baseURL) });
@@ -156,6 +159,14 @@ test('the new logic handout opens its worked answer and records reading', async 
   await expect(explanation).toBeHidden();
   await student.getByRole('button', { name: 'Ознакомился' }).click();
   await expect(student.getByText('Лекция отмечена как прочитанная')).toBeVisible();
+  await student.getByRole('button', { name: 'Перейти к практике' }).click();
+  const answer = student.getByRole('group', { name: /Задание 1/ }).getByLabel('Ответ');
+  await answer.fill('Черновик без сохранения');
+  await student.getByRole('button', { name: 'Лекция', exact: true }).click();
+  await expect(toggle).toBeVisible();
+  await expect(student.getByText('Лекция отмечена как прочитанная')).toBeVisible();
+  await student.getByRole('button', { name: 'Практика', exact: true }).click();
+  await expect(answer).toHaveValue('Черновик без сохранения');
   await student.getByRole('button', { name: 'Выйти' }).click();
   await expect(student.getByLabel('Код занятия')).toBeVisible();
   await student.close();

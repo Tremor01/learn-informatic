@@ -12,6 +12,7 @@ export function Planning({ groupId, groupCode }: { groupId: number; groupCode: s
   const [repeat, setRepeat] = useState<StartRun | null>(null);
   const [retry, setRetry] = useState<StartRun | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showStandalone, setShowStandalone] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -62,13 +63,18 @@ export function Planning({ groupId, groupCode }: { groupId: number; groupCode: s
     } catch (e) { setError(message(e)); }
   }
 
+  const hiddenLectures = items.some(item => item.is_paired_lecture && !item.active);
+  const visible = items.filter(item => showStandalone || !item.is_paired_lecture || item.active);
   return <section className="stack">
     {!repeat && error && <p className="error" role="alert">{error}</p>}
     {!repeat && retry && <button className="secondary" disabled={busy} onClick={() => void launch(retry)}>Повторить запрос запуска</button>}
     {!items.length && <p>Здесь появятся опубликованные лекции и практические.</p>}
-    {items.map(item => <article className="run-row" key={item.material_id}>
-      <div><p className="meta">{kindLabel[item.kind]} <span className={`tag ${item.status}`}>{labels[item.status]}</span></p>
+    {hiddenLectures && <button className="secondary" aria-pressed={showStandalone} onClick={() => setShowStandalone(!showStandalone)}>
+      {showStandalone ? 'Скрыть отдельные запуски лекций' : 'Показать отдельные запуски лекций'}</button>}
+    {visible.map(item => <article className="run-row" key={item.material_id}>
+      <div><p className="meta">{item.lecture_title ? 'Лекция и практика' : kindLabel[item.kind]} <span className={`tag ${item.status}`}>{labels[item.status]}</span></p>
         <h2>{item.title}</h2>
+        {item.lecture_title && <p>Лекция: {item.lecture_title}</p>}
         {item.last_ended && <p>Последнее проведение: {date(item.last_ended.opened_at)}. {item.last_ended.joined_count ?
           `Вошли: ${item.last_ended.joined_count}` : 'Никто не вошёл'}.</p>}
         {item.active && <p>Код занятия: <strong data-testid="lesson-code" className="lesson-code">{item.active.code}</strong>

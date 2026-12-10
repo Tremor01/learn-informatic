@@ -8,8 +8,8 @@ from sqlalchemy import func, select
 from .auth import require_teacher
 from .db import DB, lock, now
 from .errors import ApiError, missing
-from .materials import revision_view
-from .models import Group, Material, Revision, Run, RunMember, Student
+from .materials import latest_published, revision_view
+from .models import Group, Material, PracticeLecture, Revision, Run, RunMember, Student
 from .validation import PlanningView, RunView, StartRun
 from .variants import reserve_assignments
 
@@ -56,8 +56,15 @@ def open_run(db, body):
         raise ApiError(409, 'HISTORY_CHANGED', 'История изменилась. Подтвердите запуск снова')
     student_ids = list(db.scalars(select(Student.id).where(Student.group_id == group.id)))
     material = db.get(Material, rev.material_id)
+    lecture_revision_id = None
     if material.kind == 'practice':
         reserve_assignments(db, rev, student_ids)
+        link = db.get(PracticeLecture, material.id)
+        if link is not None and link.lecture_id is not None:
+            lecture_revision = latest_published(db, link.lecture_id)
+            if lecture_revision is None:
+                raise ApiError(409, 'NO_PUBLISHED_LECTURE', 'У прикреплённой лекции нет опубликованной редакции')
+            lecture_revision_id = lecture_revision.id
     stamp = now(db)
     reserved = set(db.scalars(select(Run.code).where(Run.expires_at > stamp, Run.closed_at.is_(None))))
     if previous:
@@ -68,7 +75,8 @@ def open_run(db, body):
         pass
     run = Run(group_id=group.id, material_id=rev.material_id, revision_id=rev.id, code=code,
               opened_at=stamp, expires_at=stamp + timedelta(hours=2), request_id=body.request_id,
-              start_mode=body.mode, expected_history_version=body.expected_history_version)
+              start_mode=body.mode, expected_history_version=body.expected_history_version,
+              lecture_revision_id=lecture_revision_id)
     db.add(run)
     db.flush()
     db.add_all(RunMember(run_id=run.id, student_id=sid) for sid in student_ids)
@@ -108,16 +116,25 @@ def planning(group_id: int, request: Request, db: DB):
         revisions[rev.material_id].append(revision_view(rev, kind))
     for run in db.scalars(select(Run).where(Run.group_id == group_id).order_by(Run.id.desc())):
         histories[run.material_id].append(run)
+    links = {link.practice_id: link.lecture_id for link in db.scalars(select(PracticeLecture))
+             if link.practice_id in revisions and link.lecture_id in revisions}
+    paired_lectures = set(links.values())
     result = []
     for material_id, versions in revisions.items():
         runs = histories[material_id]
         latest = runs[0] if runs else None
         current = latest if latest and active(latest, stamp) else None
         ended = next((r for r in runs if not active(r, stamp)), None)
+        linked_id = links.get(material_id)
+        if current:
+            pinned = db.get(Revision, current.lecture_revision_id) if current.lecture_revision_id else None
+            lecture_title = pinned.title if pinned else None
+        else:
+            lecture_title = revisions[linked_id][0].title if linked_id else None
         result.append(PlanningView(material_id=material_id, title=versions[0].title, kind=versions[0].kind,
             status='active' if current else 'held' if latest else 'never', history_version=latest.id if latest else None,
             active=view(db, current, stamp) if current else None, last_ended=view(db, ended, stamp) if ended else None,
-            revisions=versions))
+            revisions=versions, lecture_title=lecture_title, is_paired_lecture=material_id in paired_lectures))
     return result
 
 

@@ -33,6 +33,8 @@ export function Materials({ revisions, reload }: { revisions: RevisionView[]; re
   const tasks = useWatch({ control, name: 'tasks' });
   const existing = (kind: RevisionView['kind']) => Array.from(new Map(revisions.filter(r => r.kind === kind)
     .map(r => [r.material_id, r])).values());
+  const lectures = revisions.filter(r => r.kind === 'lecture' && r.state === 'published')
+    .filter((r, i, all) => all.findIndex(other => other.material_id === r.material_id) === i);
 
   async function run(fn: () => Promise<unknown>, success: string) {
     setBusy(true); setError(''); setNotice('');
@@ -116,7 +118,20 @@ export function Materials({ revisions, reload }: { revisions: RevisionView[]; re
     {error && <p className="error" role="alert">{error}</p>}
     <h2>Каталог</h2>
     {revisions.length === 0 ? <p>Пока материалов нет.</p> : <ul className="catalog">{revisions.map(rev => <li key={rev.id}>
-      <div><strong>{rev.title}</strong><p className="meta">{kindLabel[rev.kind]} / редакция {rev.number} / ID материала: {rev.material_id}</p></div>
+      <div><strong>{rev.title}</strong><p className="meta">{kindLabel[rev.kind]} / редакция {rev.number} / ID материала: {rev.material_id}</p>
+        {rev.kind === 'practice' && revisions.find(r => r.material_id === rev.material_id)?.id === rev.id &&
+          <label>Лекция для этой практической
+            <select disabled={busy} value={rev.lecture_material_id ?? ''} onChange={event => {
+              const next = event.target.value;
+              void run(() => api(`/teacher/materials/${rev.material_id}/lecture`, json('PUT', {
+                lecture_material_id: next ? Number(next) : null,
+              })), 'Связь обновлена для новых занятий');
+            }}>
+              <option value="">Без лекции</option>
+              {lectures.map(r => <option key={r.material_id} value={r.material_id}>{r.title}</option>)}
+            </select>
+          </label>}
+      </div>
       {rev.state === 'published' ? <span className="tag held">Опубликовано</span> : <button disabled={busy}
         onClick={() => void run(() => api(`/teacher/revisions/${rev.id}/publish`, post), 'Материал опубликован')}>Опубликовать</button>}
     </li>)}</ul>}
