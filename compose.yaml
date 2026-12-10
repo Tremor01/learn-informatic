@@ -27,7 +27,7 @@ services:
       retries: 20
   migrate:
     <<: *backend
-    command: [alembic, upgrade, head]
+    command: [sh, -ec, 'alembic upgrade head && python -m app.seed']
     networks: [storage]
     depends_on:
       db:

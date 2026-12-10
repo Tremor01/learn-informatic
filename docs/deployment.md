@@ -14,11 +14,10 @@ uv run --directory backend python -c "from getpass import getpass; from argon2 i
 ```sh
 docker compose config --quiet
 docker compose up -d --build
-docker compose exec -T backend python -m app.seed
 curl -fsS https://study.example.org/api/health
 ```
 
-При запуске PostgreSQL проходит healthcheck, `migrate` применяет Alembic, затем стартует приложение. На хосте опубликованы только порты Caddy. Не запускайте `compose.test.yaml` на сервере. Для `https://localhost` Caddy использует локальную CA: публичный корень можно получить командой `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./local-caddy-root.crt` и проверить соединение `curl --cacert local-caddy-root.crt https://localhost/api/health`.
+При запуске PostgreSQL проходит healthcheck, `migrate` применяет Alembic и загружает недостающие материалы курса, затем стартует приложение. Для проверки импорта выполните `docker compose logs migrate`. На хосте опубликованы только порты Caddy. Не запускайте `compose.test.yaml` на сервере. Для `https://localhost` Caddy использует локальную CA: публичный корень можно получить командой `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./local-caddy-root.crt` и проверить соединение `curl --cacert local-caddy-root.crt https://localhost/api/health`.
 
 ## Тесты
 
