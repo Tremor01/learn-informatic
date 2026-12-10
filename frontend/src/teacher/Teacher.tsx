@@ -34,6 +34,7 @@ export function Teacher() {
     {signed ? <Dashboard onLogout={() => void logout()} onExpired={() => { setSigned(false); setError('Войдите снова.'); }} /> :
       <div className="compact stack"><h1>Вход преподавателя</h1>
         <form className="sheet stack" onSubmit={login}>
+          <label>Логин преподавателя<input name="username" autoComplete="username" maxLength={100} required /></label>
           <label>Пароль преподавателя<input name="password" type="password" autoComplete="current-password" required /></label>
           <button disabled={busy}>Войти</button>
         </form></div>}

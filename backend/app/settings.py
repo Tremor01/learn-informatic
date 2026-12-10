@@ -1,12 +1,15 @@
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .validation import RosterText
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=('../.env', '.env'), extra='ignore')
 
     database_url: str
     public_origin: str
+    teacher_username: RosterText = 'teacher'
     teacher_password_hash: SecretStr
     app_secret: SecretStr
 

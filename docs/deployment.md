@@ -2,7 +2,7 @@
 
 ## Настройка
 
-Из корня репозитория выполните `cp .env.example .env` (PowerShell: `Copy-Item .env.example .env`). В `.env` задайте `POSTGRES_PASSWORD`, обновите пароль в `DATABASE_URL` (URL-кодирование для специальных символов), установите случайный `APP_SECRET` и `TEACHER_PASSWORD_HASH`. Для Compose поместите Argon2-хеш в одинарные кавычки: в нём встречается `$`.
+Из корня репозитория выполните `cp .env.example .env` (PowerShell: `Copy-Item .env.example .env`). В `.env` задайте `POSTGRES_PASSWORD`, обновите пароль в `DATABASE_URL` (URL-кодирование для специальных символов), установите случайный `APP_SECRET`, задайте `TEACHER_USERNAME` (по умолчанию `teacher`) и `TEACHER_PASSWORD_HASH`. Для Compose поместите Argon2-хеш в одинарные кавычки: в нём встречается `$`.
 
 ```sh
 uv run --directory backend python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -30,7 +30,7 @@ npm --prefix frontend run build
 
 По умолчанию тесты API используют изолированный SQLite. Для проверки реальных миграций, блокировок и PostgreSQL запустите `docker compose -f compose.yaml -f compose.test.yaml up -d db`, создайте `docker compose exec -T db createdb -U classroom classroom_test` и передайте `TEST_DATABASE_URL=postgresql+psycopg://classroom:ВАШ_ПАРОЛЬ@127.0.0.1:55432/classroom_test` в окружении. Тесты очищают **только** переданную тестовую БД; имя должно оканчиваться на `_test`.
 
-Для Playwright используйте выделенный локальный экземпляр сайта. В `frontend/` один раз выполните `npx playwright install --only-shell chromium`, затем `npm run test:e2e`. Передайте `E2E_BASE_URL`, `E2E_TEACHER_PASSWORD`, а для локального Caddy без доверия OS — `E2E_LOCAL_UNTRUSTED=1`. Тесты создают свои группы и материалы.
+Для Playwright используйте выделенный локальный экземпляр сайта. В `frontend/` один раз выполните `npx playwright install --only-shell chromium`, затем `npm run test:e2e`. Передайте `E2E_BASE_URL`, `E2E_TEACHER_PASSWORD` и `E2E_TEACHER_USERNAME`, если он отличается от `teacher`. Для локального Caddy без доверия OS задайте `E2E_LOCAL_UNTRUSTED=1`. Тесты создают свои группы и материалы.
 
 После изменения схемы API:
 

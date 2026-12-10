@@ -22,6 +22,7 @@ class InputModel(BaseModel):
 
 
 class TeacherLogin(InputModel):
+    username: RosterText
     password: Annotated[SecretStr, Field(min_length=1, max_length=1024)]
 
 

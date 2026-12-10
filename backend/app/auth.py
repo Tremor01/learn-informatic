@@ -65,11 +65,15 @@ def require_teacher(db: Session, request: Request):
 @router.post('/login', status_code=204)
 def login(body: TeacherLogin, request: Request, response: Response, db: DB):
     limit(request, ('teacher', request.client.host if request.client else '-', 10))
+    settings = request.app.state.settings
+    username_matches = hmac.compare_digest(body.username.encode(), settings.teacher_username.encode())
     try:
-        PasswordHasher().verify(request.app.state.settings.teacher_password_hash.get_secret_value(),
-                                body.password.get_secret_value())
+        password_matches = PasswordHasher().verify(settings.teacher_password_hash.get_secret_value(),
+                                                   body.password.get_secret_value())
     except (InvalidHashError, VerificationError):
-        raise ApiError(401, 'LOGIN_REJECTED', 'Неверный пароль') from None
+        password_matches = False
+    if not (username_matches and password_matches):
+        raise ApiError(401, 'LOGIN_REJECTED', 'Неверный логин или пароль')
     token, digest = issue_token()
     with db.begin():
         db.execute(delete(TeacherSession).where(TeacherSession.token_hash == token_from(request, TEACHER_COOKIE)))

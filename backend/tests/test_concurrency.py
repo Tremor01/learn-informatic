@@ -17,7 +17,7 @@ from app.validation import StartRun
 def test_parallel_openings_share_capacity_and_expired_run_can_repeat(client, postgres_url):
     if not postgres_url:
         pytest.skip('advisory locks and concurrent connections require PostgreSQL')
-    client.post('/api/teacher/login', json={'password': 'test-password'}).raise_for_status()
+    client.post('/api/teacher/login', json={'username': 'test-teacher', 'password': 'test-password'}).raise_for_status()
     roster = b'group_code,last_name,first_name\n01,One,Student\n02,Two,Student\n03,Three,Student\n'
     client.post('/api/teacher/roster/import', files={'file': ('roster.csv', roster)}).raise_for_status()
     first, second, third = client.get('/api/teacher/groups').json()

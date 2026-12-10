@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const localTLS = (baseURL?: string) => Boolean(baseURL && new URL(baseURL).hostname === 'localhost' &&
   process.env.E2E_LOCAL_UNTRUSTED === '1');
+const username = process.env.E2E_TEACHER_USERNAME ?? 'teacher';
 
 test.beforeEach(async ({ page }) => { await page.bringToFront(); });
 
@@ -11,6 +12,7 @@ test('lecturer publishes a lecture and sees it in the group history', async ({ p
   const group = `E2E-${Date.now()}`;
   const title = `Лекция ${group}`;
   await page.goto('/teacher');
+  await page.getByLabel('Логин преподавателя').fill(username);
   await page.getByLabel('Пароль преподавателя').fill(password!);
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
   await page.getByRole('button', { name: 'Группы' }).click();
@@ -56,6 +58,7 @@ test('draft survives closing and the teacher can grade a submitted open answer',
   const group = `P-${Date.now()}`;
   const title = `Практическая ${group}`;
   await page.goto('/teacher');
+  await page.getByLabel('Логин преподавателя').fill(username);
   await page.getByLabel('Пароль преподавателя').fill(password!);
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Журнал занятий' })).toBeVisible();
@@ -125,7 +128,7 @@ test('the new logic handout opens its worked answer and records reading', async 
   const group = `LOG-${Date.now()}`;
   const origin = new URL(baseURL!).origin;
   const headers = { Origin: origin };
-  const signed = await page.request.post('/api/teacher/login', { headers, data: { password } });
+  const signed = await page.request.post('/api/teacher/login', { headers, data: { username, password } });
   expect(signed.ok()).toBeTruthy();
   const roster = await page.request.post('/api/teacher/roster/import', { headers, multipart: {
     file: { name: 'group.csv', mimeType: 'text/csv', buffer: Buffer.from(`group_code,last_name,first_name\n${group},Иванов,Иван\n`) },

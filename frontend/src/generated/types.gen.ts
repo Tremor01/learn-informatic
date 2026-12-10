@@ -729,9 +729,9 @@ export type StudentView = {
  */
 export type TeacherLogin = {
     /**
-     * Password
+     * Username
      */
-    password: string;
+    username: string;
 };
 
 /**
@@ -760,6 +760,20 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * TeacherLogin
+ */
+export type TeacherLoginWritable = {
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Username
+     */
+    username: string;
 };
 
 export type HealthApiHealthGetData = {
@@ -1064,7 +1078,7 @@ export type StudentsApiTeacherGroupsGroupIdStudentsGetResponses = {
 export type StudentsApiTeacherGroupsGroupIdStudentsGetResponse = StudentsApiTeacherGroupsGroupIdStudentsGetResponses[keyof StudentsApiTeacherGroupsGroupIdStudentsGetResponses];
 
 export type LoginApiTeacherLoginPostData = {
-    body: TeacherLogin;
+    body: TeacherLoginWritable;
     path?: never;
     query?: never;
     url: '/api/teacher/login';

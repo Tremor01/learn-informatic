@@ -1,9 +1,21 @@
 from uuid import uuid4
 
+def test_teacher_requires_configured_username_and_password(client):
+    endpoint = '/api/teacher/login'
+    for data in ({'username': 'teacher', 'password': 'test-password'},
+                 {'username': 'test-teacher', 'password': 'wrong-password'}):
+        response = client.post(endpoint, json=data)
+        assert response.status_code == 401
+        assert response.json()['error']['code'] == 'LOGIN_REJECTED'
+        assert client.get('/api/teacher/me').status_code == 401
+    assert client.post(endpoint, json={'password': 'test-password'}).status_code == 422
+    assert client.post(endpoint, json={'username': 'test-teacher', 'password': 'test-password'}).status_code == 204
+
+
 def test_classroom_flow(client):
     def exercise():
         assert client.get('/api/health').json() == {'status': 'ok'}
-        assert client.post('/api/teacher/login', json={'password': 'test-password'}).is_success
+        assert client.post('/api/teacher/login', json={'username': 'test-teacher', 'password': 'test-password'}).is_success
         csv = b'group_code,last_name,first_name\n101,One,A\n101,Two,B\n102,Three,C\n'
         url = '/api/teacher/roster/import'
         assert client.post(url, files={'file': ('list.csv', csv)}).json()['inserted'] == 3
@@ -61,7 +73,7 @@ def work_student_id(client):
 
 
 def test_lecture_upload_and_revision(client):
-    assert client.post('/api/teacher/login', json={'password': 'test-password'}).is_success
+    assert client.post('/api/teacher/login', json={'username': 'test-teacher', 'password': 'test-password'}).is_success
     file = {'file': ('lesson.html', b'<h2>Topic</h2><p onclick="bad()">Text</p><script>hidden</script>')}
     route = '/api/teacher/materials/lectures'
     result = client.post(route, data={'title': 'First'}, files=file)

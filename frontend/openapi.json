@@ -1336,9 +1336,16 @@
             "title": "Password",
             "type": "string",
             "writeOnly": true
+          },
+          "username": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
           }
         },
         "required": [
+          "username",
           "password"
         ],
         "title": "TeacherLogin",

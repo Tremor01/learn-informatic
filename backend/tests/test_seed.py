@@ -30,7 +30,7 @@ def test_starter_pack_reserves_15_unique_variants_across_groups(client):
         assert load_pack(db) == 62
         assert load_pack(db) == 0
         assert len(list(db.scalars(select(Material)))) == 62
-    client.post('/api/teacher/login', json={'password': 'test-password'}).raise_for_status()
+    client.post('/api/teacher/login', json={'username': 'test-teacher', 'password': 'test-password'}).raise_for_status()
     roster = 'group_code,last_name,first_name\n' + ''.join(f'{i // 8 + 1},Student {i},Alice\n' for i in range(15))
     client.post('/api/teacher/roster/import', files={'file': ('groups.csv', roster.encode())}).raise_for_status()
     groups = client.get('/api/teacher/groups').json()
@@ -70,7 +70,7 @@ def test_starter_pack_reserves_15_unique_variants_across_groups(client):
 def test_new_bank_counts_correct_wrong_and_manual_answers_in_report(client):
     with Session(client.app.state.engine) as db, db.begin():
         load_pack(db)
-    client.post('/api/teacher/login', json={'password': 'test-password'}).raise_for_status()
+    client.post('/api/teacher/login', json={'username': 'test-teacher', 'password': 'test-password'}).raise_for_status()
     client.post('/api/teacher/roster/import', files={'file': ('class.csv', b'group_code,last_name,first_name\nG,One,A\n')}).raise_for_status()
     group = client.get('/api/teacher/groups').json()[0]
     bank = next(m for m in client.get('/api/teacher/materials').json()

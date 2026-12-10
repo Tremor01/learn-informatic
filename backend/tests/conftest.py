@@ -32,6 +32,7 @@ def postgres_url():
 def client(tmp_path, postgres_url):
     config = Settings(database_url=postgres_url or f'sqlite:///{tmp_path / "classroom.db"}',
                       public_origin='https://localhost', app_secret='T' * 40,
+                      teacher_username='test-teacher',
                       teacher_password_hash=PasswordHasher().hash('test-password'))
     app = create_app(config, testing=True)
     if postgres_url:
