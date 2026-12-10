@@ -1,10 +1,23 @@
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import now
 from app.models import Group, Material, Run, Student
+
+
+@pytest.mark.parametrize('client', [{'auto_create_demo_student': True}], indirect=True)
+def test_startup_creates_demo_and_teacher_can_get_its_code(client):
+    client.post('/api/teacher/login', json={'username': 'test-teacher', 'password': 'test-password'}).raise_for_status()
+    groups = client.get('/api/teacher/groups').raise_for_status().json()
+    group = next(group for group in groups if group['code'] == 'DEMO-PREVIEW')
+    planning = client.get(f"/api/teacher/groups/{group['id']}/planning").raise_for_status().json()
+    demo = next(item for item in planning if item['title'] == 'Демо: знакомство с практической')
+    assert demo['status'] == 'active'
+    assert client.post('/api/student/login', json={'group_code': group['code'], 'last_name': 'Иванов',
+        'first_name': 'Иван', 'code': demo['active']['code']}).status_code == 200
 
 
 def test_demo_creates_a_reusable_student_with_a_working_code(client):

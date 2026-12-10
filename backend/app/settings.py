@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     teacher_username: RosterText = 'teacher'
     teacher_password_hash: SecretStr
     app_secret: SecretStr
+    auto_create_demo_student: bool = False
 
     @field_validator('app_secret')
     @classmethod
