@@ -3,7 +3,9 @@ from decimal import Decimal
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, computed_field, model_validator
+
+from .markup import practice_html
 
 RecordId = Annotated[int, Field(strict=True, gt=0)]
 RosterText = Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=100)]
@@ -202,14 +204,23 @@ class AnswersInput(InputModel):
 
 
 class ManualGrade(InputModel):
+    expected_value: ResponseText | None = None
     score: Annotated[int, Field(strict=True, ge=0)]
     feedback: ResponseText
 
 
-class PublicTask(BaseModel):
+class TaskPrompt(BaseModel):
+    prompt: str
+
+    @computed_field
+    @property
+    def prompt_html(self) -> str:
+        return practice_html(self.prompt)
+
+
+class PublicTask(TaskPrompt):
     id: int
     kind: TaskKind
-    prompt: str
     points: int
     options: list[Option] | None = None
 
@@ -228,6 +239,7 @@ class ProgressView(BaseModel):
     submitted_at: datetime | None
     graded_at: datetime | None
     earned_points: int | None
+    current_points: int | None
     max_points: int | None
 
 
@@ -252,6 +264,11 @@ class PracticeWork(ProgressView):
     answers: list[PublicAnswer]
     lecture: LinkedLecture | None = None
 
+    @computed_field
+    @property
+    def instructions_html(self) -> str:
+        return practice_html(self.instructions)
+
 
 WorkView = Annotated[LectureWork | PracticeWork, Field(discriminator='kind')]
 
@@ -269,11 +286,15 @@ class ReportView(BaseModel):
     rows: list[ReportRow]
 
 
-class ReviewItem(BaseModel):
+class ReviewItem(TaskPrompt):
     student_id: int
     student_name: str
     task_id: int
-    prompt: str
     rubric: str
     points: int
     value: str
+
+    @computed_field
+    @property
+    def rubric_html(self) -> str:
+        return practice_html(self.rubric)

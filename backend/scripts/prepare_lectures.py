@@ -6,7 +6,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from app.materials import cleaner
+from app.markup import cleaner
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = ROOT / 'backend' / 'seed'

@@ -212,6 +212,17 @@
       },
       "LectureWork": {
         "properties": {
+          "current_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Points"
+          },
           "earned_points": {
             "anyOf": [
               {
@@ -314,6 +325,7 @@
           "submitted_at",
           "graded_at",
           "earned_points",
+          "current_points",
           "max_points",
           "kind",
           "title",
@@ -361,6 +373,18 @@
       "ManualGrade": {
         "additionalProperties": false,
         "properties": {
+          "expected_value": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Value"
+          },
           "feedback": {
             "maxLength": 4000,
             "title": "Feedback",
@@ -670,6 +694,17 @@
             "title": "Answers",
             "type": "array"
           },
+          "current_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Points"
+          },
           "earned_points": {
             "anyOf": [
               {
@@ -695,6 +730,11 @@
           },
           "instructions": {
             "title": "Instructions",
+            "type": "string"
+          },
+          "instructions_html": {
+            "readOnly": true,
+            "title": "Instructions Html",
             "type": "string"
           },
           "kind": {
@@ -789,12 +829,14 @@
           "submitted_at",
           "graded_at",
           "earned_points",
+          "current_points",
           "max_points",
           "kind",
           "title",
           "instructions",
           "tasks",
-          "answers"
+          "answers",
+          "instructions_html"
         ],
         "title": "PracticeWork",
         "type": "object"
@@ -878,19 +920,36 @@
           "prompt": {
             "title": "Prompt",
             "type": "string"
+          },
+          "prompt_html": {
+            "readOnly": true,
+            "title": "Prompt Html",
+            "type": "string"
           }
         },
         "required": [
+          "prompt",
           "id",
           "kind",
-          "prompt",
-          "points"
+          "points",
+          "prompt_html"
         ],
         "title": "PublicTask",
         "type": "object"
       },
       "ReportRow": {
         "properties": {
+          "current_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Points"
+          },
           "earned_points": {
             "anyOf": [
               {
@@ -988,6 +1047,7 @@
           "submitted_at",
           "graded_at",
           "earned_points",
+          "current_points",
           "max_points",
           "student_id",
           "student_name"
@@ -1041,8 +1101,18 @@
             "title": "Prompt",
             "type": "string"
           },
+          "prompt_html": {
+            "readOnly": true,
+            "title": "Prompt Html",
+            "type": "string"
+          },
           "rubric": {
             "title": "Rubric",
+            "type": "string"
+          },
+          "rubric_html": {
+            "readOnly": true,
+            "title": "Rubric Html",
             "type": "string"
           },
           "student_id": {
@@ -1063,13 +1133,15 @@
           }
         },
         "required": [
+          "prompt",
           "student_id",
           "student_name",
           "task_id",
-          "prompt",
           "rubric",
           "points",
-          "value"
+          "value",
+          "prompt_html",
+          "rubric_html"
         ],
         "title": "ReviewItem",
         "type": "object"
@@ -1958,6 +2030,52 @@
         "summary": "Students",
         "tags": [
           "roster"
+        ]
+      }
+    },
+    "/api/teacher/journal": {
+      "get": {
+        "operationId": "journal_api_teacher_journal_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReportView"
+                  },
+                  "title": "Response Journal Api Teacher Journal Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Journal",
+        "tags": [
+          "reports"
         ]
       }
     },

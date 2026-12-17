@@ -30,6 +30,18 @@ def test_starter_pack_covers_the_entire_curriculum():
         assert comb(manual, body.open_task_count) * comb(len(body.tasks) - manual, 6 - body.open_task_count) >= 15
 
 
+def test_render_keeps_course_formulas_and_sql_intact():
+    from bs4 import BeautifulSoup
+    from app.markup import practice_html
+    from app.seed import read_pack
+
+    for entry, bank, _ in read_pack():
+        if entry.kind == 'practice':
+            for task in bank.tasks:
+                rendered = BeautifulSoup(practice_html(task.prompt), 'html.parser')
+                assert rendered.get_text().strip() == task.prompt
+
+
 def test_starter_pack_reserves_15_unique_variants_across_groups(client):
     with Session(client.app.state.engine) as db, db.begin():
         assert load_pack(db) == 62
@@ -105,10 +117,15 @@ def test_new_bank_counts_correct_wrong_and_manual_answers_in_report(client):
     params = {'group_id': group['id'], 'revision_id': bank['id']}
     row = client.get('/api/teacher/reports', params=params).raise_for_status().json()['rows'][0]
     assert row['earned_points'] == 8
+    # A later manual grade also counts for the same written answer in the better attempt.
+    retry = [{'task_id': a['task_id'], 'value': a['value']} for a in done['answers']]
+    next(a for a in retry if a['value'] == '8')['value'] = '7'
+    client.post('/api/student/work/submit', json={'answers': retry}).raise_for_status()
     item = client.get('/api/teacher/review', params=params).raise_for_status().json()[0]
     grade = client.put(f"/api/teacher/review/{bank['id']}/{item['student_id']}/{item['task_id']}",
                        json={'score': 2, 'feedback': ''}).raise_for_status().json()
     assert (grade['status'], grade['earned_points'], grade['max_points']) == ('graded', 10, 12)
+    assert grade['current_points'] == 8
 
 
 def test_upgrade_keeps_legacy_submission_and_publishes_only_one_new_revision(client):

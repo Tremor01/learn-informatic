@@ -9,7 +9,7 @@ from .auth import COOKIE, STUDENT_COOKIE, issue_token, limit, token_from
 from .classrooms import active
 from .db import DB, lock, now
 from .errors import ApiError
-from .grading import auto_score, summary, valid_value
+from .grading import auto_score, summary, update_previous_scores, valid_value
 from .models import Answer, Assignment, Group, Material, Progress, Revision, Run, RunMember, Student, StudentSession, Task
 from .roster import display_name, key
 from .validation import AnswersInput, StudentLogin, StudentSessionView, WorkView
@@ -151,7 +151,7 @@ def work(db, request, action, body=None):
         tasks = assigned_tasks(db, rev.id, student_id)
         answers = saved_answers(db, rev.id, student_id)
         if action in {'draft', 'submit'}:
-            if progress.submitted_at:
+            if progress.submitted_at and action == 'draft':
                 raise ApiError(409, 'ALREADY_SUBMITTED', 'Работа уже сдана')
             values = {a.task_id: a.value for a in body.answers}
             ids = {task.id for task in tasks}
@@ -161,18 +161,26 @@ def work(db, request, action, body=None):
                 for task in tasks:
                     if not valid_value(task, values.get(task.id, '')):
                         raise ApiError(422, 'BAD_ANSWER', 'Проверьте заполнение и формат ответа', {'task_id': task.id})
-            for answer in answers:
-                db.delete(answer)
-            db.flush()
+            if progress.submitted_at:
+                update_previous_scores(progress, answers, replacement=values)
+            existing = {a.task_id: a for a in answers}
+            for task_id in existing.keys() - values.keys():
+                db.delete(existing[task_id])
             tasks_by_id = {task.id: task for task in tasks}
-            answers = [Answer(revision_id=rev.id, student_id=student_id, task_id=task_id, value=value,
-                              score=auto_score(tasks_by_id[task_id], value) if action == 'submit' else None)
-                       for task_id, value in sorted(values.items())]
-            db.add_all(answers)
+            answers = []
+            for task_id, value in sorted(values.items()):
+                answer = existing.get(task_id)
+                if answer is None:
+                    answer = Answer(revision_id=rev.id, student_id=student_id, task_id=task_id)
+                    db.add(answer)
+                if not progress.submitted_at or answer.value != value:
+                    answer.value = value
+                    answer.feedback = None
+                    answer.score = auto_score(tasks_by_id[task_id], value) if action == 'submit' else None
+                answers.append(answer)
             if action == 'submit':
                 progress.submitted_at = stamp
-                if all(a.score is not None for a in answers):
-                    progress.graded_at = stamp
+                progress.graded_at = stamp if all(a.score is not None for a in answers) else None
         return dict(kind=kind, title=rev.title, instructions=rev.instructions, lecture=lecture,
                     tasks=[dict(id=t.id, kind=t.kind, prompt=t.prompt, points=t.points, options=t.options) for t in tasks],
                     answers=[dict(task_id=a.task_id, value=a.value, score=a.score, feedback=a.feedback) for a in answers],

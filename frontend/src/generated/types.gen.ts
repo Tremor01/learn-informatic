@@ -139,6 +139,10 @@ export type LectureLink = {
  */
 export type LectureWork = {
     /**
+     * Current Points
+     */
+    current_points: number | null;
+    /**
      * Earned Points
      */
     earned_points: number | null;
@@ -206,6 +210,10 @@ export type LinkedLecture = {
  * ManualGrade
  */
 export type ManualGrade = {
+    /**
+     * Expected Value
+     */
+    expected_value?: string | null;
     /**
      * Feedback
      */
@@ -357,6 +365,10 @@ export type PracticeWork = {
      */
     answers: Array<PublicAnswer>;
     /**
+     * Current Points
+     */
+    current_points: number | null;
+    /**
      * Earned Points
      */
     earned_points: number | null;
@@ -368,6 +380,10 @@ export type PracticeWork = {
      * Instructions
      */
     instructions: string;
+    /**
+     * Instructions Html
+     */
+    readonly instructions_html: string;
     /**
      * Kind
      */
@@ -449,12 +465,20 @@ export type PublicTask = {
      * Prompt
      */
     prompt: string;
+    /**
+     * Prompt Html
+     */
+    readonly prompt_html: string;
 };
 
 /**
  * ReportRow
  */
 export type ReportRow = {
+    /**
+     * Current Points
+     */
+    current_points: number | null;
     /**
      * Earned Points
      */
@@ -532,9 +556,17 @@ export type ReviewItem = {
      */
     prompt: string;
     /**
+     * Prompt Html
+     */
+    readonly prompt_html: string;
+    /**
      * Rubric
      */
     rubric: string;
+    /**
+     * Rubric Html
+     */
+    readonly rubric_html: string;
     /**
      * Student Id
      */
@@ -809,6 +841,125 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * PracticeWork
+ */
+export type PracticeWorkWritable = {
+    /**
+     * Answers
+     */
+    answers: Array<PublicAnswer>;
+    /**
+     * Current Points
+     */
+    current_points: number | null;
+    /**
+     * Earned Points
+     */
+    earned_points: number | null;
+    /**
+     * Graded At
+     */
+    graded_at: string | null;
+    /**
+     * Instructions
+     */
+    instructions: string;
+    /**
+     * Kind
+     */
+    kind: 'practice';
+    lecture?: LinkedLecture | null;
+    /**
+     * Max Points
+     */
+    max_points: number | null;
+    /**
+     * Read At
+     */
+    read_at: string | null;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Status
+     */
+    status: 'not_started' | 'in_progress' | 'read' | 'pending_review' | 'graded';
+    /**
+     * Submitted At
+     */
+    submitted_at: string | null;
+    /**
+     * Tasks
+     */
+    tasks: Array<PublicTaskWritable>;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * PublicTask
+ */
+export type PublicTaskWritable = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Kind
+     */
+    kind: 'numeric' | 'short' | 'choice' | 'open';
+    /**
+     * Options
+     */
+    options?: Array<Option> | null;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Prompt
+     */
+    prompt: string;
+};
+
+/**
+ * ReviewItem
+ */
+export type ReviewItemWritable = {
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Prompt
+     */
+    prompt: string;
+    /**
+     * Rubric
+     */
+    rubric: string;
+    /**
+     * Student Id
+     */
+    student_id: number;
+    /**
+     * Student Name
+     */
+    student_name: string;
+    /**
+     * Task Id
+     */
+    task_id: number;
+    /**
+     * Value
+     */
+    value: string;
 };
 
 /**
@@ -1125,6 +1276,38 @@ export type StudentsApiTeacherGroupsGroupIdStudentsGetResponses = {
 };
 
 export type StudentsApiTeacherGroupsGroupIdStudentsGetResponse = StudentsApiTeacherGroupsGroupIdStudentsGetResponses[keyof StudentsApiTeacherGroupsGroupIdStudentsGetResponses];
+
+export type JournalApiTeacherJournalGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Group Id
+         */
+        group_id: number;
+    };
+    url: '/api/teacher/journal';
+};
+
+export type JournalApiTeacherJournalGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type JournalApiTeacherJournalGetError = JournalApiTeacherJournalGetErrors[keyof JournalApiTeacherJournalGetErrors];
+
+export type JournalApiTeacherJournalGetResponses = {
+    /**
+     * Response Journal Api Teacher Journal Get
+     *
+     * Successful Response
+     */
+    200: Array<ReportView>;
+};
+
+export type JournalApiTeacherJournalGetResponse = JournalApiTeacherJournalGetResponses[keyof JournalApiTeacherJournalGetResponses];
 
 export type LoginApiTeacherLoginPostData = {
     body: TeacherLoginWritable;

@@ -56,11 +56,27 @@ def test_classroom_flow(client):
         assert stale.status_code == 409 and stale.json()['error']['code'] == 'SESSION_CHANGED'
         assert client.post('/api/student/work/open').json()['answers'][0]['value'] == answers['answers'][0]['value']
         assert client.post('/api/student/work/submit', json=answers).json()['status'] == 'pending_review'
+        query = {'group_id': groups[0]['id'], 'revision_id': revision['id']}
+        item = client.get('/api/teacher/review', params=query).json()[0]
+        grade = f"/api/teacher/review/{revision['id']}/{item['student_id']}/{item['task_id']}"
+        assert client.put(grade, json={'score': 3, 'feedback': 'OK'}).is_success
+        answers['answers'][0]['value'] = '0'
+        retry = client.post('/api/student/work/submit', json=answers)
+        assert retry.is_success
+        assert retry.json()['earned_points'] == 5
+        assert retry.json()['answers'][1]['feedback'] == 'OK'
+        assert client.put('/api/student/work/draft', json=answers).status_code == 409
+        answers['answers'][1]['value'] = 'Changed'
+        assert client.post('/api/student/work/submit', json=answers).json()['status'] == 'pending_review'
+        assert client.put(grade, json={'score': 3, 'feedback': '', 'expected_value': 'Reason'}).status_code == 409
+        journal = client.get('/api/teacher/journal', params={'group_id': groups[0]['id']}).json()
+        assert journal[0]['rows'][0]['earned_points'] == 5
+        assert journal[0]['rows'][0]['current_points'] == 0
         assert client.post(f"{url}/{again['id']}/close").is_success
         assert client.post(url, json=repeat).json()['id'] == again['id']
         assert client.post(url, json={**repeat, 'request_id': str(uuid4())}).status_code == 409
-        query = {'group_id': groups[0]['id'], 'revision_id': revision['id']}
         item = client.get('/api/teacher/review', params=query).json()[0]
+        assert item['value'] == 'Changed'
         assert client.put(f"/api/teacher/review/{revision['id']}/{item['student_id']}/{item['task_id']}",
                           json={'score': 3, 'feedback': ''}).is_success
         rows = client.get('/api/teacher/reports', params=query).json()['rows']
@@ -82,3 +98,17 @@ def test_lecture_upload_and_revision(client):
     result = client.post(route, data={'title': 'Second', 'material_id': str(first['material_id'])}, files=file)
     assert result.status_code == 200, result.json()
     assert result.json()['number'] == 2
+
+
+def test_markdown_lecture_preserves_code_and_sanitizes_html(client):
+    from sqlalchemy.orm import Session
+    from app.models import Revision
+
+    client.post('/api/teacher/login', json={'username': 'test-teacher', 'password': 'test-password'}).raise_for_status()
+    source = b'## Example\n\n**Check** `x < y`\n\n<script>bad()</script>\n\n| A | B |\n|---|---|\n|1|2|'
+    rev = client.post('/api/teacher/materials/lectures', data={'title': 'Markdown'},
+                      files={'file': ('lesson.md', source)}).raise_for_status().json()
+    with Session(client.app.state.engine) as db:
+        html = db.get(Revision, rev['id']).lecture_html
+        assert '<h2>Example</h2>' in html and '<strong>Check</strong>' in html
+        assert '<code>x &lt; y</code>' in html and '<table>' in html and 'bad()' not in html

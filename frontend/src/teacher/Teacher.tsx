@@ -46,6 +46,7 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
   const [groups, setGroups] = useState<GroupView[]>([]);
   const [revisions, setRevisions] = useState<RevisionView[]>([]);
   const [group, setGroup] = useState('');
+  const [lesson, setLesson] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -69,18 +70,19 @@ function Dashboard({ onLogout, onExpired }: { onLogout: () => void; onExpired: (
     <div className="toolbar"><h1>Журнал занятий</h1><button className="secondary" onClick={onLogout}>Выйти</button></div>
     <nav className="tabs" aria-label="Разделы преподавателя">
       {tabs.map(name => <button key={name} aria-current={tab === name ? 'page' : undefined}
-        onClick={() => { setTab(name); setError(''); }}>{name}</button>)}
+        onClick={() => { setTab(name); setLesson(''); setError(''); }}>{name}</button>)}
     </nav>
     {error && <p className="error" role="alert">{error}</p>}
     {loading ? <p>Загружаем журнал…</p> : <>
-      {tab !== 'Материалы' && <label className="group-selector">Группа<select value={group} onChange={e => setGroup(e.target.value)}>
+      {tab !== 'Материалы' && <label className="group-selector">Группа<select value={group} onChange={e => { setGroup(e.target.value); setLesson(''); }}>
         <option value="">Выберите группу</option>{groups.map(g => <option key={g.id} value={g.id}>{g.code}</option>)}
       </select></label>}
-      {tab === 'Занятия' && (group ? <Planning key={group} groupId={Number(group)} groupCode={groups.find(g => g.id === Number(group))?.code ?? group} /> :
+      {tab === 'Занятия' && (group ? <Planning key={group} groupId={Number(group)} groupCode={groups.find(g => g.id === Number(group))?.code ?? group}
+        onResults={id => { setLesson(String(id)); setTab('Статистика'); }} /> :
         <p>{groups.length ? 'Выберите группу, чтобы увидеть занятия и историю.' : 'Сначала импортируйте список в разделе «Группы».'}</p>)}
       {tab === 'Группы' && <Roster group={group} reload={reload} />}
       {tab === 'Материалы' && <Materials revisions={revisions} reload={reload} />}
-      {tab === 'Статистика' && (group ? <Results key={group} group={group} revisions={revisions} /> : <p>Выберите группу.</p>)}
+      {tab === 'Статистика' && (group ? <Results key={group} group={group} revisions={revisions} initial={lesson} /> : <p>Выберите группу.</p>)}
     </>}
   </div>;
 }

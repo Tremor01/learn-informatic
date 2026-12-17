@@ -7,17 +7,12 @@ from sqlalchemy import func, select
 from .auth import require_teacher
 from .db import DB, lock
 from .errors import ApiError, missing
+from .markup import cleaner, markdown
 from .models import Material, PracticeLecture, Revision, Task
 from .roster import upload_text
 from .validation import LectureInput, LectureLink, PracticeInput, RevisionView
 
 router = APIRouter(prefix='/api/teacher', tags=['materials'])
-cleaner = nh3.Cleaner(tags={
-    'article', 'section', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'p', 'br', 'hr', 'strong',
-    'em', 'b', 'i', 'sub', 'sup', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'table',
-    'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary',
-}, clean_content_tags={'title', 'script', 'style', 'form', 'iframe', 'object', 'template', 'button', 'input'},
-    attributes={})
 
 
 def revision_view(revision, kind, lecture_material_id=None):
@@ -85,7 +80,10 @@ def lecture(title: Annotated[str, Form()], file: UploadFile, request: Request, d
     with db.begin():
         require_teacher(db, request)
         meta = LectureInput(title=title, material_id=material_id)
-        return revision_view(new_revision(db, 'lecture', meta, upload_text(file)), 'lecture')
+        source = upload_text(file)
+        if (file.filename or '').lower().endswith(('.md', '.markdown')):
+            source = markdown(source)
+        return revision_view(new_revision(db, 'lecture', meta, source), 'lecture')
 
 
 @router.post('/materials/practices', response_model=RevisionView)

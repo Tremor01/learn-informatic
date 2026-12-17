@@ -22,7 +22,7 @@ test('lecturer publishes a lecture and sees it in the group history', async ({ p
   await expect(page.getByText('Добавлено: 1')).toBeVisible();
   await page.getByRole('button', { name: 'Материалы' }).click();
   await page.getByLabel('Название лекции').fill(title);
-  await page.getByLabel('Файл лекции (HTML)').setInputFiles({ name: 'lecture.html', mimeType: 'text/html',
+  await page.getByLabel('Файл лекции').setInputFiles({ name: 'lecture.html', mimeType: 'text/html',
     buffer: Buffer.from('<h2>Информация и данные</h2><p>Учебный текст.</p>') });
   await page.getByRole('button', { name: 'Загрузить лекцию' }).click();
   await page.getByRole('listitem').filter({ hasText: title }).getByRole('button', { name: 'Опубликовать' }).click();
@@ -68,9 +68,9 @@ test('draft survives closing and the teacher can grade a submitted open answer',
   } });
   expect(provision.ok()).toBeTruthy();
   await page.getByRole('button', { name: 'Материалы' }).click();
-  const practice = { title, instructions: 'Ответьте на оба вопроса.', variant_size: 2, tasks: [
-    { kind: 'numeric', prompt: 'Сколько будет 1 + 1?', points: 2, answer: '2', tolerance: '0' },
-    { kind: 'open', prompt: 'Поясните вычисление.', points: 3, rubric: 'Объяснение сложения' },
+  const practice = { title, instructions: 'Ответьте на **оба** вопроса.', variant_size: 2, tasks: [
+    { kind: 'numeric', prompt: 'Сколько будет `1 + 1`?', points: 2, answer: '2', tolerance: '0' },
+    { kind: 'open', prompt: 'Поясните <em>вычисление</em>.', points: 3, rubric: '**Объяснение** сложения' },
   ] };
   await page.getByLabel('Файл практической (JSON)').setInputFiles({ name: 'work.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(practice)) });
@@ -92,6 +92,9 @@ test('draft survives closing and the teacher can grade a submitted open answer',
     await student.getByRole('button', { name: 'Войти на занятие' }).click();
   }
   await enter(original);
+  await expect(student.locator('strong', { hasText: 'оба' })).toBeVisible();
+  await expect(student.locator('code', { hasText: '1 + 1' })).toBeVisible();
+  await expect(student.locator('em', { hasText: 'вычисление' })).toBeVisible();
   const number = student.getByRole('group', { name: /Задание 1/ }).getByLabel('Ответ');
   const explanation = student.getByRole('group', { name: /Задание 2/ }).getByLabel('Ответ');
   await number.fill('2');
@@ -107,10 +110,34 @@ test('draft survives closing and the teacher can grade a submitted open answer',
   await enter(repeat);
   await expect(number).toHaveValue('2');
   await expect(explanation).toHaveValue('К одному предмету добавляем ещё один.');
+  await page.bringToFront();
+  await entry.getByRole('button', { name: 'Результаты занятия' }).click();
+  await expect(page.getByRole('cell', { name: 'В процессе' })).toBeVisible();
+  await student.bringToFront();
   student.once('dialog', dialog => dialog.accept());
   await student.getByRole('button', { name: 'Сдать работу' }).click();
   await expect(student.getByText('Ожидает проверки')).toBeVisible();
   await page.bringToFront();
+  await expect(page.getByRole('cell', { name: /2 \/ 5/ })).toBeVisible();
+  await page.getByLabel('Ученик', { exact: true }).fill('Петров');
+  await expect(page.getByText('Нет совпадений')).toBeVisible();
+  await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
+  await expect(page.getByRole('cell', { name: /2 \/ 5/ })).toBeVisible();
+  await page.getByRole('button', { name: `${title} / ред. 1` }).click();
+  await expect(page.locator('strong', { hasText: 'Объяснение' })).toBeVisible();
+  await page.getByRole('spinbutton', { name: /Баллы.*3/ }).fill('3');
+  await page.getByRole('button', { name: 'Сохранить оценку' }).click();
+  await expect(page.getByRole('cell', { name: '5 / 5' })).toBeVisible();
+  await student.bringToFront();
+  await student.getByRole('button', { name: 'Изменить ответы' }).click();
+  await number.fill('0');
+  await explanation.fill('Другой ответ');
+  student.once('dialog', dialog => dialog.accept());
+  await student.getByRole('button', { name: 'Сдать повторно' }).click();
+  await expect(student.getByText('Лучший результат: 5 из 5')).toBeVisible();
+  await page.bringToFront();
+  await expect(page.getByText('Другой ответ')).toBeVisible();
+  await page.getByRole('button', { name: 'Занятия', exact: true }).click();
   await entry.getByRole('button', { name: 'Завершить занятие' }).click();
   await expect(entry.getByText('Уже проводилось', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Статистика' }).click();
@@ -118,7 +145,7 @@ test('draft survives closing and the teacher can grade a submitted open answer',
   await expect(page.getByRole('cell', { name: 'Ожидает проверки' })).toBeVisible();
   await page.getByRole('spinbutton', { name: /Баллы.*3/ }).fill('3');
   await page.getByRole('button', { name: 'Сохранить оценку' }).click();
-  await expect(page.getByRole('cell', { name: '5 / 5' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /5 \/ 5.*Последняя: 3/ })).toBeVisible();
   await student.close();
 });
 

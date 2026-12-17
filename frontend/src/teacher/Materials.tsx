@@ -77,7 +77,7 @@ export function Materials({ revisions, reload }: { revisions: RevisionView[]; re
         <label>Редакция лекции<select name="material_id"><option value="">Новая лекция</option>
           {existing('lecture').map(r => <option key={r.id} value={r.material_id}>Новая редакция: {r.title}</option>)}
         </select></label>
-        <label>Файл лекции (HTML)<input required type="file" name="file" accept=".html,.htm,text/html" /></label>
+        <label>Файл лекции (HTML или Markdown)<input required type="file" name="file" accept=".html,.htm,.md,.markdown,text/html,text/markdown" /></label>
         <button disabled={busy}>Загрузить лекцию</button>
       </form>
       <form className="sheet stack" onSubmit={uploadPractice}><h2>Загрузить банк задач</h2>

@@ -18,6 +18,7 @@ export function Student() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(true);
+  const [editing, setEditing] = useState(false);
 
   const clear = useCallback(() => { setSession(null); setWork(null); setValues({}); setNotice(''); }, []);
   const fail = useCallback((err: unknown, initial = false) => {
@@ -31,7 +32,7 @@ export function Student() {
     const data = await api<Work>('/student/work/open', bound(next, post));
     setValues(data.kind === 'practice' ? Object.fromEntries(data.answers.map(a => [a.task_id, a.value])) : {});
     setSection(data.kind === 'lecture' || data.lecture ? 'lecture' : 'practice');
-    setSession(next); setWork(data);
+    setSession(next); setWork(data); setEditing(false);
   }, []);
 
   useEffect(() => {
@@ -63,13 +64,17 @@ export function Student() {
 
   async function action(name: 'read' | 'draft' | 'submit' | 'refresh') {
     if (busy || !session) return;
-    if (name === 'submit' && !window.confirm('Сдать работу? После сдачи ответы нельзя изменить.')) return;
+    if (name === 'submit' && !window.confirm('Сдать работу? В журнал пойдёт лучший результат.')) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const answers = work?.kind === 'practice' ? work.tasks.map(t => ({ task_id: t.id, value: values[t.id] ?? '' })) : [];
       const next = await api<Work>(`/student/work/${name === 'refresh' ? 'open' : name}`,
         bound(session, name === 'draft' ? json('PUT', { answers }) : name === 'submit' ? json('POST', { answers }) : post));
       setWork(next);
+      if (name === 'submit' || name === 'refresh') {
+        setEditing(false);
+        if (next.kind === 'practice') setValues(Object.fromEntries(next.answers.map(a => [a.task_id, a.value])));
+      }
       if (name === 'draft') setNotice('Черновик сохранён');
     } catch (e) { fail(e); }
     finally { setBusy(false); }
@@ -97,7 +102,7 @@ export function Student() {
     </form>
   </div>;
 
-  const readonly = work.status === 'graded' || work.status === 'pending_review';
+  const readonly = !!work.submitted_at && !editing;
   const lecture = work.kind === 'lecture' ? work : work.lecture;
   return <section className="stack">
     <div className="toolbar"><span>{session.display_name} <strong> / {session.group_code}</strong></span>
@@ -111,15 +116,23 @@ export function Student() {
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {section === 'lecture' && lecture ? <>
-      <article className="sheet lecture" dangerouslySetInnerHTML={{ __html: lecture.lecture_html }} />
+      <article className="sheet lecture content" dangerouslySetInnerHTML={{ __html: lecture.lecture_html }} />
       {lecture.read_at ? <p role="status">Лекция отмечена как прочитанная</p> :
         <button disabled={busy} onClick={() => void action('read')}>Ознакомился</button>}
       {work.kind === 'practice' && <button className="secondary" onClick={() => setSection('practice')}>Перейти к практике</button>}
     </> : work.kind === 'practice' && <>
-      <p className="multiline">{work.instructions}</p>
+      <div className="content" dangerouslySetInnerHTML={{ __html: work.instructions_html }} />
+      {readonly && <div className="toolbar" role="status">
+        {work.status === 'pending_review' && <>Работа сдана. Ожидает проверки.
+          <button className="secondary" disabled={busy} onClick={() => void action('refresh')}>Обновить результат</button></>}
+        {work.earned_points != null && <strong>Лучший результат: {work.earned_points} из {work.max_points}</strong>}
+        {work.current_points != null && work.current_points !== work.earned_points && <span>Последняя сдача: {work.current_points}</span>}
+        <button disabled={busy} onClick={() => setEditing(true)}>Изменить ответы</button>
+      </div>}
+      {editing && <p>Измените ответы и сдайте работу повторно до конца занятия. Лучший результат сохранится.</p>}
       {work.tasks.map((task, i) => <fieldset className="sheet task" key={task.id} disabled={busy || readonly}>
         <legend>Задание {i + 1} <span>{task.points} б.</span></legend>
-        <p className="multiline" id={`prompt-${task.id}`}>{task.prompt}</p>
+        <div className="content" id={`prompt-${task.id}`} dangerouslySetInnerHTML={{ __html: task.prompt_html }} />
         {task.kind === 'choice' ? task.options?.map(option => <label className="radio" key={option.id}>
           <input type="radio" name={`task-${task.id}`} checked={values[task.id] === option.id}
             onChange={() => setValues({ ...values, [task.id]: option.id })} />{option.label}</label>) :
@@ -127,16 +140,13 @@ export function Student() {
             onChange={e => setValues({ ...values, [task.id]: e.target.value })} /> :
             <input maxLength={4000} inputMode={task.kind === 'numeric' ? 'decimal' : 'text'}
               value={values[task.id] ?? ''} onChange={e => setValues({ ...values, [task.id]: e.target.value })} />}</label>}
-        {work.answers.find(a => a.task_id === task.id)?.feedback && <p className="multiline">
+        {!editing && work.answers.find(a => a.task_id === task.id)?.feedback && <p className="multiline">
           {work.answers.find(a => a.task_id === task.id)?.feedback}</p>}
       </fieldset>)}
-      {readonly ? <div className="toolbar" role="status">
-        {work.status === 'pending_review' ? <>Работа сдана. Ожидает проверки.
-          <button className="secondary" disabled={busy} onClick={() => void action('refresh')}>Обновить результат</button></> :
-          <strong>Баллы: {work.earned_points} из {work.max_points}</strong>}
-      </div> : <div className="toolbar">
-        <button className="secondary" disabled={busy} onClick={() => void action('draft')}>Сохранить черновик</button>
-        <button disabled={busy} onClick={() => void action('submit')}>Сдать работу</button>
+      {!readonly && <div className="toolbar">
+        {editing ? <button className="secondary" disabled={busy} onClick={() => void action('refresh')}>Отменить изменения</button> :
+          <button className="secondary" disabled={busy} onClick={() => void action('draft')}>Сохранить черновик</button>}
+        <button disabled={busy} onClick={() => void action('submit')}>{editing ? 'Сдать повторно' : 'Сдать работу'}</button>
       </div>}
     </>}
   </section>;

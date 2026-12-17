@@ -5,7 +5,7 @@ import type { PlanningView, RunView, StartRun } from '../contracts';
 
 const labels = { never: 'Ещё не проводилось', active: 'Идёт сейчас', held: 'Уже проводилось' } as const;
 
-export function Planning({ groupId, groupCode }: { groupId: number; groupCode: string }) {
+export function Planning({ groupId, groupCode, onResults }: { groupId: number; groupCode: string; onResults: (id: number) => void }) {
   const [items, setItems] = useState<PlanningView[]>([]);
   const [selected, setSelected] = useState<Record<number, number>>({});
   const [history, setHistory] = useState<Record<number, RunView[]>>({});
@@ -81,6 +81,7 @@ export function Planning({ groupId, groupCode }: { groupId: number; groupCode: s
           <span className="meta"> Действует до {date(item.active.expires_at)}</span></p>}
       </div>
       <div className="stack run-actions">
+        {item.active && <button onClick={() => onResults(item.active!.revision_id)}>Результаты занятия</button>}
         {!item.active && <label>Редакция<select value={selected[item.material_id] ?? item.revisions[0].id}
           onChange={e => setSelected({ ...selected, [item.material_id]: Number(e.target.value) })}>
           {item.revisions.map(rev => <option key={rev.id} value={rev.id}>Редакция {rev.number}</option>)}</select></label>}

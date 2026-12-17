@@ -136,6 +136,8 @@ class Progress(Base):
     read_at: Mapped[Stamp | None]
     submitted_at: Mapped[Stamp | None]
     graded_at: Mapped[Stamp | None]
+    previous_best: Mapped[int | None]
+    pending_scores: Mapped[list | None] = mapped_column(JSON)
 
 
 class Answer(Base):
